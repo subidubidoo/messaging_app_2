@@ -1,13 +1,19 @@
 package com.example.ntl.modules;
 
 
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
 import androidx.room.Entity;
 
 
 @Entity(
-        tableName = "Users")
+        tableName = "Users",
+        indices = {
+                @Index(value = "phoneNumber", unique = true),
+                @Index(value = "email", unique = true),
+                @Index(value = "firebaseUid", unique = true)
+        })
 public class Users {
 
     @PrimaryKey(autoGenerate = true)
@@ -16,6 +22,7 @@ public class Users {
     public String phoneNumber;
     public String email;
     public String password;
+    public String firebaseUid;
 
 
 

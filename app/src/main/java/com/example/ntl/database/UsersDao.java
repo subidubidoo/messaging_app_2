@@ -34,4 +34,7 @@ public interface UsersDao {
 
     @Query("SELECT * FROM Users WHERE email = :input OR userName = :input LIMIT 1")
     Users getUserByEmailOrName(String input);
+
+    @Query("SELECT * FROM Users WHERE firebaseUid = :uid LIMIT 1")
+    Users getUserByUid(String uid);
 }

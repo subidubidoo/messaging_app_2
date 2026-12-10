@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,8 +22,13 @@ import com.example.ntl.database.UsersDao;
 import com.example.ntl.database.UsersDatabase;
 import com.example.ntl.modules.Chats;
 import com.example.ntl.modules.Users;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthUserCollisionException;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Map;
 
 public class Signup extends Fragment {
 
@@ -266,47 +272,91 @@ public class Signup extends Fragment {
 
 
             else
-            {
+//            {
+//
+//
+//            Context appContext = requireContext().getApplicationContext();
+//
+//            UsersDatabase.databaseExecutor.execute(() -> {
+//                UsersDatabase db = UsersDatabase.getInstance(appContext);
+//                Users user = new Users();
+//                user.userName = username;
+//                user.email = email;
+//                user.password = pass;
+//                user.phoneNumber = phone;
+//
+//                long id;
+//
+//                if (db.usersDao().countByEmailOrPhone(user.email, user.phoneNumber) > 0) {
+//                    id = -1;
+//                } else {
+//                    id = db.usersDao().insertUser(user);
+//
+//                    // every new account gets a chat with itself ("Me")
+//                    Chats selfChat = new Chats();
+//                    selfChat.user1Id = (int) id;
+//                    selfChat.user2Id = (int) id;
+//                    selfChat.lastMessageSent = System.currentTimeMillis();
+//                    db.chatDao().insertChat(selfChat);
+//                }
+//
+//
+//                if (!isAdded()) return;
+//
+//                requireActivity().runOnUiThread(() -> {
+//                    if (id == -1) {
+//                        accExistsTv.setVisibility(View.VISIBLE);
+//                    } else {
+//                        accExistsTv.setVisibility(View.INVISIBLE);
+//                        requireActivity().getSupportFragmentManager().popBackStack();
+//                    }
+//                });
+//            });
+//            }
 
 
-            Context appContext = requireContext().getApplicationContext();
 
-            UsersDatabase.databaseExecutor.execute(() -> {
-                UsersDatabase db = UsersDatabase.getInstance(appContext);
-                Users user = new Users();
-                user.userName = username;
-                user.email = email;
-                user.password = pass;
-                user.phoneNumber = phone;
+                FirebaseAuth.getInstance()
+                        .createUserWithEmailAndPassword(email, pass)
+                        .addOnSuccessListener(result -> {
+                            String uid = result.getUser().getUid();
 
-                long id;
+                            Map<String, Object> profile = new HashMap<>();
+                            profile.put("userName", username);
+                            profile.put("email", email);
+                            profile.put("phoneNumber", phone);
 
-                if (db.usersDao().countByEmailOrPhone(user.email, user.phoneNumber) > 0) {
-                    id = -1;
-                } else {
-                    id = db.usersDao().insertUser(user);
+                            // save the profile in the background, don't wait for it
+                            FirebaseFirestore.getInstance()
+                                    .collection("users").document(uid)
+                                    .set(profile)
+                                    .addOnCompleteListener(task -> {
+                                        if (task.isSuccessful()) {
+                                            Log.d("SignUp", "Profile saved");
+                                        } else {
+                                            Log.e("SignUp", "Profile save failed", task.getException());
+                                        }
+                                        FirebaseAuth.getInstance().signOut();
+                                    });
 
-                    // every new account gets a chat with itself ("Me")
-                    Chats selfChat = new Chats();
-                    selfChat.user1Id = (int) id;
-                    selfChat.user2Id = (int) id;
-                    selfChat.lastMessageSent = System.currentTimeMillis();
-                    db.chatDao().insertChat(selfChat);
-                }
+                            // go back right away
+                            if (isAdded()) {
+                                Toast.makeText(requireContext(), "Account created!", Toast.LENGTH_SHORT).show();
+                                goBackToSignIn();
+                            }
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e("SignUp", "auth failed", e);
+                            if (!isAdded()) return;
+                            if (e instanceof FirebaseAuthUserCollisionException) {
+                                accExistsTv.setVisibility(View.VISIBLE);
+                            } else {
+                                Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
+                            }
+                        });
 
 
-                if (!isAdded()) return;
 
-                requireActivity().runOnUiThread(() -> {
-                    if (id == -1) {
-                        accExistsTv.setVisibility(View.VISIBLE);
-                    } else {
-                        accExistsTv.setVisibility(View.INVISIBLE);
-                        requireActivity().getSupportFragmentManager().popBackStack();
-                    }
-                });
-            });
-            }
         });
         backbt.setOnClickListener(k -> {
             requireActivity().getSupportFragmentManager().beginTransaction()
@@ -315,5 +365,16 @@ public class Signup extends Fragment {
                     .commit();
         });
 
+    }
+    private void goBackToSignIn() {
+        androidx.fragment.app.FragmentManager fm = requireActivity().getSupportFragmentManager();
+        if (fm.getBackStackEntryCount() > 0) {
+            fm.popBackStack();
+        } else {
+            // Signup wasn't added to the back stack, so there's nothing to pop
+            fm.beginTransaction()
+                    .replace(R.id.fragmentContainerView, new Signin())
+                    .commit();
+        }
     }
 }
