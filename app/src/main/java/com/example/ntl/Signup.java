@@ -1,7 +1,7 @@
 package com.example.ntl;
 
 import android.app.DatePickerDialog;
-import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -18,16 +18,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.example.ntl.database.UsersDao;
-import com.example.ntl.database.UsersDatabase;
-import com.example.ntl.modules.Chats;
-import com.example.ntl.modules.Users;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthUserCollisionException;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public class Signup extends Fragment {
@@ -195,12 +192,12 @@ public class Signup extends Fragment {
             tdate.setTextColor(Color.parseColor("#FDFDFD"));
             tphone.setTextColor(Color.parseColor("#FDFDFD"));
             tpass2.setTextColor(Color.parseColor("#FDFDFD"));
-             username = usernametext.getText().toString().trim();
-             email = emailtext.getText().toString().trim();
-             phone = phonetext.getText().toString().trim();
-             dob = dobtext.getText().toString().trim();
-             pass = passwordtext.getText().toString().trim();
-             confirmPass = passwordtext2.getText().toString().trim();
+            username = usernametext.getText().toString().trim();
+            email = emailtext.getText().toString().trim();
+            phone = phonetext.getText().toString().trim();
+            dob = dobtext.getText().toString().trim();
+            pass = passwordtext.getText().toString().trim();
+            confirmPass = passwordtext2.getText().toString().trim();
 
 
 
@@ -208,14 +205,14 @@ public class Signup extends Fragment {
 
             if(username.length() == 0 || email.length()==0 || !email.contains("@" )|| email.length() <= email.indexOf("@")+5 || phone.length() !=10  ||  dob.length()==0 ||pass.length()<8 ||confirmPass.length() <8 ||  !confirmPass.equals(pass))
             {
-             if (username.length() == 0)
-                 {
-                error1.setVisibility(view.VISIBLE);
-                 }
-                 else
-                  {
-                error1.setVisibility(view.INVISIBLE);
-                  }
+                if (username.length() == 0)
+                {
+                    error1.setVisibility(view.VISIBLE);
+                }
+                else
+                {
+                    error1.setVisibility(view.INVISIBLE);
+                }
 
 
                 if (email.length()==0 || !email.contains("@" )|| email.length() <= email.indexOf("@")+5)
@@ -267,96 +264,51 @@ public class Signup extends Fragment {
                     error6.setVisibility(view.INVISIBLE);
                 }
 
-           }
+            }
 
 
 
             else
-//            {
-//
-//
-//            Context appContext = requireContext().getApplicationContext();
-//
-//            UsersDatabase.databaseExecutor.execute(() -> {
-//                UsersDatabase db = UsersDatabase.getInstance(appContext);
-//                Users user = new Users();
-//                user.userName = username;
-//                user.email = email;
-//                user.password = pass;
-//                user.phoneNumber = phone;
-//
-//                long id;
-//
-//                if (db.usersDao().countByEmailOrPhone(user.email, user.phoneNumber) > 0) {
-//                    id = -1;
-//                } else {
-//                    id = db.usersDao().insertUser(user);
-//
-//                    // every new account gets a chat with itself ("Me")
-//                    Chats selfChat = new Chats();
-//                    selfChat.user1Id = (int) id;
-//                    selfChat.user2Id = (int) id;
-//                    selfChat.lastMessageSent = System.currentTimeMillis();
-//                    db.chatDao().insertChat(selfChat);
-//                }
-//
-//
-//                if (!isAdded()) return;
-//
-//                requireActivity().runOnUiThread(() -> {
-//                    if (id == -1) {
-//                        accExistsTv.setVisibility(View.VISIBLE);
-//                    } else {
-//                        accExistsTv.setVisibility(View.INVISIBLE);
-//                        requireActivity().getSupportFragmentManager().popBackStack();
-//                    }
-//                });
-//            });
-//            }
-
-
+            {
+                signupbt.setEnabled(false);   // stops double taps while we wait
+                final String emailLower = email.toLowerCase(Locale.ROOT);
 
                 FirebaseAuth.getInstance()
-                        .createUserWithEmailAndPassword(email, pass)
+                        .createUserWithEmailAndPassword(emailLower, pass)
                         .addOnSuccessListener(result -> {
                             String uid = result.getUser().getUid();
 
+                            // this is what other people find you by (see "users" in Firestore)
                             Map<String, Object> profile = new HashMap<>();
                             profile.put("userName", username);
-                            profile.put("email", email);
+                            profile.put("email", emailLower);
                             profile.put("phoneNumber", phone);
+                            profile.put("dob", dob);
 
-                            // save the profile in the background, don't wait for it
                             FirebaseFirestore.getInstance()
                                     .collection("users").document(uid)
                                     .set(profile)
                                     .addOnCompleteListener(task -> {
-                                        if (task.isSuccessful()) {
-                                            Log.d("SignUp", "Profile saved");
-                                        } else {
+                                        if (!task.isSuccessful()) {
                                             Log.e("SignUp", "Profile save failed", task.getException());
                                         }
-                                        FirebaseAuth.getInstance().signOut();
+                                        if (!isAdded()) return;
+                                        // the new account stays signed in: go straight to the app
+                                        startActivity(new Intent(requireActivity(), Homepage.class));
+                                        requireActivity().finish();
                                     });
-
-                            // go back right away
-                            if (isAdded()) {
-                                Toast.makeText(requireContext(), "Account created!", Toast.LENGTH_SHORT).show();
-                                goBackToSignIn();
-                            }
                         })
                         .addOnFailureListener(e -> {
                             Log.e("SignUp", "auth failed", e);
                             if (!isAdded()) return;
+                            signupbt.setEnabled(true);
                             if (e instanceof FirebaseAuthUserCollisionException) {
                                 accExistsTv.setVisibility(View.VISIBLE);
                             } else {
                                 Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
                             }
                         });
-
-
-
+            }
         });
         backbt.setOnClickListener(k -> {
             requireActivity().getSupportFragmentManager().beginTransaction()

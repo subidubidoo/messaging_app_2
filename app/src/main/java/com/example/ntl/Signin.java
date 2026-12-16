@@ -1,6 +1,4 @@
 package com.example.ntl;
-import android.content.Intent;
-import android.content.Context;
 
 import android.content.Intent;
 import android.graphics.Color;
@@ -12,31 +10,31 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.example.ntl.database.UsersDatabase;
-import com.example.ntl.modules.Users;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 
+import java.util.Locale;
 
 public class Signin extends Fragment {
 
-
-    TextView t1, t2 , toSignupTv , emailerror , passerror;
+    TextView t1, t2, toSignupTv, emailerror, passerror;
     EditText edemail, edpass;
-    Button btsignin ;
-    String email , pass ;
+    Button btsignin;
+    String email, pass;
 
     public Signin() {
-
     }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
                              Bundle savedInstanceState) {
-
         return inflater.inflate(R.layout.fragment_signin, container, false);
     }
 
@@ -44,14 +42,15 @@ public class Signin extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-
         t1 = view.findViewById(R.id.t1);
         t2 = view.findViewById(R.id.t_password);
         edemail = view.findViewById(R.id.emailtext);
         edpass = view.findViewById(R.id.passwordtext);
         btsignin = view.findViewById(R.id.signinbt);
         toSignupTv = view.findViewById(R.id.toSignupTv);
-        btsignin = view.findViewById(R.id.signinbt);
+        emailerror = view.findViewById(R.id.erroremailtx);
+        passerror = view.findViewById(R.id.errorpasstx);
+
         edemail.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
                 t1.setTypeface(null, Typeface.BOLD);
@@ -71,59 +70,43 @@ public class Signin extends Fragment {
                 t1.setTextColor(Color.parseColor("#FDFDFD"));
             }
         });
-        emailerror = view.findViewById(R.id.erroremailtx);
-        passerror = view.findViewById(R.id.errorpasstx);
 
-        btsignin.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                pass = edpass.getText().toString().trim();
-                email = edemail.getText().toString().trim();
-                if (email.length() == 0 || !email.contains("@") || email.length() < email.indexOf("@")+5 || pass.length()<8)
-                {
-                    if (email.length() == 0 || !email.contains("@") || email.length() < email.indexOf("@")+5)
-                    {
-                        emailerror.setVisibility(view.VISIBLE);
-                    }
-                    else { emailerror.setVisibility(view.INVISIBLE);}
+        btsignin.setOnClickListener(v -> {
+            pass = edpass.getText().toString().trim();
+            email = edemail.getText().toString().trim().toLowerCase(Locale.ROOT);
 
-                    if (pass.length()<8)
-                    {
-                        passerror.setVisibility(view.VISIBLE);
-                    }
-                    else { passerror.setVisibility(view.INVISIBLE);}
+            boolean emailBad = email.length() == 0 || !email.contains("@")
+                    || email.length() < email.indexOf("@") + 5;
+            boolean passBad = pass.length() < 8;
 
-                    return; // don't query the database with invalid input
-                }
+            emailerror.setVisibility(emailBad ? View.VISIBLE : View.INVISIBLE);
+            passerror.setVisibility(passBad ? View.VISIBLE : View.INVISIBLE);
+            if (emailBad || passBad) return;   // don't contact Firebase with invalid input
 
+            btsignin.setEnabled(false);        // stops double taps while we wait
 
-                Context appContext = requireContext().getApplicationContext();
-
-                UsersDatabase.databaseExecutor.execute(() -> {
-                    Users user = UsersDatabase.getInstance(appContext).usersDao().getUserByEmailOrName(email);
-                    boolean ok = user != null && user.password.equals(pass);
-
-                    if (!isAdded()) return;
-
-                    requireActivity().runOnUiThread(() -> {
-                        if (ok) {
-                            // remember who is logged in (Homepage and ChatRoom read this)
-                            requireActivity().getSharedPreferences("session", Context.MODE_PRIVATE)
-                                    .edit()
-                                    .putInt("userId", user.userId)
-                                    .putString("userName", user.userName)
-                                    .apply();
-                            // opens homepage after sucessful login
-                            Intent intent = new Intent(requireActivity(), Homepage.class);
-                            startActivity(intent);
-                            requireActivity().finish();
-                        } else {
+            FirebaseAuth.getInstance()
+                    .signInWithEmailAndPassword(email, pass)
+                    .addOnSuccessListener(result -> {
+                        if (!isAdded()) return;
+                        startActivity(new Intent(requireActivity(), Homepage.class));
+                        requireActivity().finish();
+                    })
+                    .addOnFailureListener(e -> {
+                        if (!isAdded()) return;
+                        btsignin.setEnabled(true);
+                        if (e instanceof FirebaseAuthInvalidUserException
+                                || e instanceof FirebaseAuthInvalidCredentialsException) {
                             emailerror.setVisibility(View.VISIBLE);
                             passerror.setVisibility(View.VISIBLE);
+                            Toast.makeText(requireContext(), "Wrong email or password",
+                                    Toast.LENGTH_SHORT).show();
+                        } else {
+                            // e.g. no internet
+                            Toast.makeText(requireContext(), e.getMessage(),
+                                    Toast.LENGTH_LONG).show();
                         }
                     });
-                });
-            }
         });
 
         toSignupTv.setOnClickListener(v -> {
@@ -131,7 +114,6 @@ public class Signin extends Fragment {
                     .replace(R.id.fragmentContainerView, new Signup())
                     .addToBackStack(null)
                     .commit();
-
-           });
+        });
     }
 }

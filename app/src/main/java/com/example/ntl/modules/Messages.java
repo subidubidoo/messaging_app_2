@@ -33,5 +33,6 @@ public class Messages {
     public String message_text;
     public long messageSentDate;
     public int chatMessageId;
+    public String imagePath;
 
 }

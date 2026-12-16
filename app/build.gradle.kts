@@ -12,8 +12,8 @@ android {
 
     defaultConfig {
         applicationId = "com.example.ntl"
-        minSdk = 37
-        targetSdk = 37
+        minSdk = 36
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
 
@@ -57,5 +57,6 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.github.bumptech.glide:glide:5.0.5")
 
 }

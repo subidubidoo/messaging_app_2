@@ -113,7 +113,7 @@
         android:layout_width="178dp"
         android:layout_height="28dp"
         android:gravity="center"
-        android:text="username or email :"
+        android:text="email :"
         android:textColor="#FDFDFD"
         android:textSize="19dp"
         app:layout_constraintBottom_toTopOf="@+id/emailtext"

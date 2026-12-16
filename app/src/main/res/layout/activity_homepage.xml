@@ -37,6 +37,7 @@
         android:layout_marginTop="28dp"
         android:background="@drawable/rounded"
         android:text="+"
+        android:textColor="#000000"
         android:textColorLink="#55FFFFFF"
         android:textSize="24sp"
         app:layout_constraintEnd_toStartOf="@id/searchView"

@@ -21,4 +21,16 @@
         android:textColor="@color/black"
         android:textSize="16sp" />
 
+    <ImageView
+        android:id="@+id/messageImageIv"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:layout_gravity="end"
+        android:background="@drawable/bubble_sent"
+        android:clipToOutline="true"
+        android:contentDescription="Picture message"
+        android:padding="3dp"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
+
 </FrameLayout>
