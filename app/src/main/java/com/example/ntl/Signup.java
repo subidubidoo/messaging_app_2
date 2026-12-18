@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,6 +18,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.TextViewKt;
 import androidx.fragment.app.Fragment;
 
 import com.google.firebase.auth.FirebaseAuth;
@@ -31,9 +34,14 @@ public class Signup extends Fragment {
 
     EditText usernametext, emailtext, phonetext, dobtext, passwordtext, passwordtext2;
     Button signupbt , backbt;
+    Integer s,c,sm;
+    String insset;
     String username,email,phone,dob,pass,confirmPass;
-    TextView temail , tpass1,tpass2,tdate,tname,tphone, accExistsTv;
+    TextView temail , tpass1,tpass2,tdate,tname,tphone, accExistsTv,ins;
     TextView error1,error2,error3,error4,error5 , error6;
+    String sympol = "!@#$%^&*()-_=+[]{}|;:',.<>?/~`";
+    String Captal = "ABCDEFGHIJKLMNOPQRSTUWVXYZ";
+    String small = "qwertyuiopasdfghjklzxcvbnm";
 
     public Signup() {
         // Required empty public constructor
@@ -65,7 +73,7 @@ public class Signup extends Fragment {
         tname= view.findViewById(R.id.t_username);
         tphone   = view.findViewById(R.id.t_phone);
         accExistsTv = view.findViewById(R.id.accountExists);
-
+        ins = view.findViewById(R.id.passwordInstructions);
 
         dobtext.setOnClickListener(v -> {
             final Calendar calendar = Calendar.getInstance();
@@ -135,6 +143,7 @@ public class Signup extends Fragment {
                 tname.setTextColor(Color.parseColor("#FDFDFD"));
             }
         });
+
         passwordtext.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) {
                 tpass1.setTypeface(null, Typeface.BOLD);
@@ -143,6 +152,8 @@ public class Signup extends Fragment {
                 tpass2.setTextColor(Color.parseColor("#899499"));
                 tdate.setTextColor(Color.parseColor("#899499"));
                 tphone.setTextColor(Color.parseColor("#899499"));
+
+                ins.setVisibility(View.VISIBLE);
             } else {
                 tpass1.setTypeface(null, Typeface.NORMAL);
                 temail.setTextColor(Color.parseColor("#FDFDFD"));
@@ -150,6 +161,57 @@ public class Signup extends Fragment {
                 tpass2.setTextColor(Color.parseColor("#FDFDFD"));
                 tdate.setTextColor(Color.parseColor("#FDFDFD"));
                 tphone.setTextColor(Color.parseColor("#FDFDFD"));
+                ins.setVisibility(View.INVISIBLE);
+            }
+        });
+
+        passwordtext.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence charSequence, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
+                String currentPass = charSequence.toString();
+
+                s = 0;
+                c = 0;
+                sm = 0;
+                for (int i = 0; i < currentPass.length(); i++) {
+                    char ch = currentPass.charAt(i);
+                    if (sympol.indexOf(ch) != -1) s++;
+                    if (Captal.indexOf(ch) != -1) c++;
+                    if (small.indexOf(ch) != -1) sm++;
+                }
+
+                insset = "";
+                if (s == 0 || sm == 0 || c == 0 || currentPass.length() < 8) {
+                    ins.setText("");
+                }
+                if (currentPass.length() < 8) {
+                    insset = "• At least 8 characters\n";
+                    ins.setText(insset);
+                }
+                if (c == 0) {
+
+                        insset += "• At least one uppercase letter (A–Z)\n";
+                        ins.setText(insset);
+
+                }
+                if (sm == 0) {
+                    insset += "• At least one lowercase letter (a–z)\n";
+                    ins.setText(insset);
+                }
+                if (s == 0) {
+                    insset += "• At least one special character (!@#$%^*)";
+                    ins.setText(insset);
+                }
+                boolean isValid = currentPass.length() >= 8 && s > 0 && c > 0 && sm > 0;
+                ins.setVisibility(isValid ? View.INVISIBLE : View.VISIBLE);
+            }
+
+            @Override
+            public void afterTextChanged(Editable editable) {
             }
         });
         passwordtext2.setOnFocusChangeListener((v, hasFocus) -> {
@@ -160,6 +222,7 @@ public class Signup extends Fragment {
                 tname.setTextColor(Color.parseColor("#899499"));
                 tdate.setTextColor(Color.parseColor("#899499"));
                 tphone.setTextColor(Color.parseColor("#899499"));
+
             } else {
                 tpass2.setTypeface(null, Typeface.NORMAL);
                 temail.setTextColor(Color.parseColor("#FDFDFD"));
@@ -192,13 +255,13 @@ public class Signup extends Fragment {
             tdate.setTextColor(Color.parseColor("#FDFDFD"));
             tphone.setTextColor(Color.parseColor("#FDFDFD"));
             tpass2.setTextColor(Color.parseColor("#FDFDFD"));
+
             username = usernametext.getText().toString().trim();
             email = emailtext.getText().toString().trim();
             phone = phonetext.getText().toString().trim();
             dob = dobtext.getText().toString().trim();
             pass = passwordtext.getText().toString().trim();
             confirmPass = passwordtext2.getText().toString().trim();
-
 
 
 
@@ -255,7 +318,7 @@ public class Signup extends Fragment {
                 }
 
 
-                if (confirmPass.length() <8 ||  !confirmPass.equals(pass) )
+                if (confirmPass.length() <=8 ||  !confirmPass.equals(pass) )
                 {
                     error6.setVisibility(view.VISIBLE);
                 }
