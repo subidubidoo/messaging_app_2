@@ -98,11 +98,11 @@
     <!-- Groups Button -->
 
     <ImageButton
-        android:id="@+id/imageButton"
+        android:id="@+id/chatButton"
         android:layout_width="60dp"
         android:layout_height="60dp"
         android:layout_marginStart="76dp"
-        android:background="@drawable/rounded"
+        android:background="@drawable/selected_rounded"
         android:contentDescription="Home"
         app:layout_constraintBottom_toBottomOf="@id/myImageButton"
         app:layout_constraintStart_toEndOf="@id/myImageButton"
@@ -121,5 +121,13 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@id/myImageButton"
         app:layout_constraintBottom_toBottomOf="@id/myImageButton" />
-
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/profileFragmentContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/divider2"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

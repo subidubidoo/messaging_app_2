@@ -3,6 +3,8 @@ package com.example.ntl;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.format.DateUtils;
+import android.view.View;
+import android.widget.ImageButton;
 import android.widget.SearchView;
 import android.widget.Toast;
 
@@ -12,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -30,7 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class Homepage extends AppCompatActivity {
-
+ImageButton chatbtn , profilebtn;
     private RecyclerView messagesRecyclerView;
     private ChatAdapter chatAdapter;
     private SearchView searchView;
@@ -102,8 +105,10 @@ public class Homepage extends AppCompatActivity {
             searchView.setIconified(false);
             searchView.requestFocus();
         });
-        findViewById(R.id.myImageButton).setOnClickListener(v -> confirmSignOut()); // profile button
-
+        profilebtn =  findViewById(R.id.myImageButton);
+       profilebtn.setOnClickListener(v -> openProfileFragment());
+        chatbtn = findViewById(R.id.chatButton);
+        chatbtn.setOnClickListener(v -> showChatsList());
         ensureMyProfile();
         ensureSelfChat();
         listenForChats();
@@ -348,16 +353,33 @@ public class Homepage extends AppCompatActivity {
     }
 
     // profile button: sign out (handy for testing with two accounts)
-    private void confirmSignOut() {
-        new AlertDialog.Builder(this)
-                .setTitle("Sign out?")
-                .setPositiveButton("Sign out", (d, w) -> {
-                    FirebaseAuth.getInstance().signOut();
-                    Intent intent = new Intent(this, MainActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+    private void openProfileFragment() {
+        View container = findViewById(R.id.profileFragmentContainer);
+        container.setVisibility(android.view.View.VISIBLE);
+        profilebtn.setBackgroundResource(R.drawable.selected_rounded);
+        chatbtn.setBackgroundResource(R.drawable.rounded);
+        getSupportFragmentManager()
+                .beginTransaction()
+                .replace(R.id.profileFragmentContainer, new ProfileFragment())
+                .addToBackStack("profile")
+                .commit();
+    }
+    private void showChatsList() {
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.getBackStackEntryCount() > 0) {
+            fm.popBackStack("profile", FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        }
+
+        View container = findViewById(R.id.profileFragmentContainer);
+        if (container != null) {
+            container.setVisibility(View.GONE);
+        }
+
+        if (profilebtn != null) {
+            profilebtn.setBackgroundResource(R.drawable.rounded);
+        }
+        if (chatbtn != null) {
+            chatbtn.setBackgroundResource(R.drawable.selected_rounded);
+        }
     }
 }

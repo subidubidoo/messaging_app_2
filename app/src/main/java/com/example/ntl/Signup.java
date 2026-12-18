@@ -266,7 +266,7 @@ public class Signup extends Fragment {
 
 
 
-            if(username.length() == 0 || email.length()==0 || !email.contains("@" )|| email.length() <= email.indexOf("@")+5 || phone.length() !=10  ||  dob.length()==0 ||pass.length()<8 ||confirmPass.length() <8 ||  !confirmPass.equals(pass))
+            if(username.length() == 0 || c==0 || s ==0 || sm ==0|| email.length()==0 || !email.contains("@" )|| email.length() <= email.indexOf("@")+5 || phone.length() !=10  ||  dob.length()==0 ||pass.length()<8 ||confirmPass.length() <8 ||  !confirmPass.equals(pass))
             {
                 if (username.length() == 0)
                 {
@@ -308,7 +308,7 @@ public class Signup extends Fragment {
                 }
 
 
-                if (pass.length()<8 )
+                if (pass.length()<8|| c==0 || s ==0 || sm ==0 )
                 {
                     error5.setVisibility(view.VISIBLE);
                 }
